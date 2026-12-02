@@ -70,6 +70,7 @@
 
 			<!-- uma aba por turma quando o evento vale pra todas; se for turma unica, essa lista so tem 1 elemento -->
 			<p:tabView id="tabViewTurmas" value="#{eventoArrecadacaoDetalheController.turmas}" var="turmaIter"
+				dynamic="true" cache="false"
 				style="width:100%" styleClass="tabsTurmaFontePequena">
 				<p:tab title="#{eventoArrecadacaoDetalheController.getTituloTurma(turmaIter)}">
 					<ui:include src="cmpParticipantesEvento.xhtml">
