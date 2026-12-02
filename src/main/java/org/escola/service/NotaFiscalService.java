@@ -119,6 +119,16 @@ public class NotaFiscalService extends Service {
 		}
 	}
 
+	public NotaFiscal findByChaveAcesso(String chaveAcesso) {
+		try {
+			Query query = em.createQuery("SELECT n FROM NotaFiscal n WHERE n.chaveAcesso = :chave");
+			query.setParameter("chave", chaveAcesso);
+			return (NotaFiscal) query.getSingleResult();
+		} catch (Exception e) {
+			return null;
+		}
+	}
+
 	public NotaFiscal findUltimaPorBoleto(Long boletoId) {
 		try {
 			Query query = em.createQuery(
@@ -183,6 +193,16 @@ public class NotaFiscalService extends Service {
 	public void atualizarRejeitada(NotaFiscal nota, String motivo, String xmlRetorno) {
 		nota.setStatus("REJEITADA");
 		nota.setMotivoRejeicao(motivo);
+		if (xmlRetorno != null) {
+			nota.setXmlNfseRetorno(xmlRetorno);
+		}
+		save(nota);
+	}
+
+	/** Usado pela verificacao de cancelamento direto no Sistema Nacional --
+	 * ver RelatorioController.verificarCancelamentosMes(). */
+	public void atualizarCancelada(NotaFiscal nota, String xmlRetorno) {
+		nota.setStatus("CANCELADA");
 		if (xmlRetorno != null) {
 			nota.setXmlNfseRetorno(xmlRetorno);
 		}

@@ -33,7 +33,9 @@ import javax.inject.Named;
 
 import org.escola.enums.PerioddoEnum;
 import org.escola.enums.Serie;
+import org.escola.enums.StatusBoletoEnum;
 import org.escola.model.Aluno;
+import org.escola.model.Boleto;
 import org.escola.model.Configuracao;
 import org.escola.model.ContratoAluno;
 import org.escola.model.PixRecebido;
@@ -46,6 +48,7 @@ import org.escola.service.MensagemWhatsAppService;
 import org.escola.service.RelatorioService;
 import org.escola.service.SicoobBoletoService;
 import org.escola.util.Util;
+import org.escola.util.Verificador;
 import org.primefaces.event.SelectEvent;
 import org.primefaces.model.LazyDataModel;
 import org.primefaces.model.SortOrder;
@@ -86,6 +89,15 @@ public class RelatorioController implements Serializable{
 
 	@Inject
 	private org.escola.service.NFSeHistoricoService nfseHistoricoService;
+
+	@Inject
+	private org.escola.service.NFSeNacionalService nfseNacionalService;
+
+	private String resultadoVerificacaoCancelamentos;
+
+	public String getResultadoVerificacaoCancelamentos() {
+		return resultadoVerificacaoCancelamentos;
+	}
 
 	private LazyDataModel<Aluno> lazyListDataModelQuantidade;
 	private LazyDataModel<Aluno> lazyListDataModelMes;
@@ -284,6 +296,45 @@ public class RelatorioController implements Serializable{
 		return nota.getNomeTomador() != null ? nota.getNomeTomador() : "";
 	}
 
+	/** Consulta no Sistema Nacional a situacao real de cada nota AUTORIZADA do
+	 * mes/ano em detalhe, e corrige o status local pra CANCELADA quando o
+	 * governo ja cancelou a nota mas o nosso banco nao foi atualizado (o
+	 * import de historico nunca revisita nota ja existente -- ver
+	 * NFSeHistoricoService). */
+	public void verificarCancelamentosMes() {
+		if (mesDetalheNFSe == null) {
+			return;
+		}
+		List<org.escola.model.NotaFiscal> notas = notaFiscalService.findAutorizadasMesAno(mesDetalheNFSe,
+				anoSelecionado);
+		int verificadas = 0, canceladasAgora = 0, erros = 0;
+		for (org.escola.model.NotaFiscal nota : notas) {
+			if (nota.getChaveAcesso() == null || nota.getChaveAcesso().isEmpty()) {
+				continue;
+			}
+			try {
+				org.escola.service.NFSeNacionalService.ResultadoSituacao resultado = nfseNacionalService
+						.consultarSituacao(configuracao, nota.getChaveAcesso());
+				verificadas++;
+				if (!resultado.sucesso) {
+					erros++;
+					continue;
+				}
+				if (resultado.cancelada) {
+					notaFiscalService.atualizarCancelada(nota, resultado.xmlRetorno);
+					canceladasAgora++;
+				}
+			} catch (Exception e) {
+				erros++;
+				e.printStackTrace();
+			}
+		}
+		resultadoVerificacaoCancelamentos = verificadas + " nota(s) verificada(s), " + canceladasAgora
+				+ " cancelada(s) encontrada(s) e corrigida(s), " + erros + " erro(s) de consulta.";
+		FacesContext.getCurrentInstance().addMessage(null,
+				new FacesMessage(FacesMessage.SEVERITY_INFO, resultadoVerificacaoCancelamentos, null));
+	}
+
 	public void importarHistoricoNFSe() {
 		org.escola.service.NFSeHistoricoService.ResultadoImportacao resultado = nfseHistoricoService
 				.importarHistorico(configuracao);
@@ -294,7 +345,8 @@ public class RelatorioController implements Serializable{
 			FacesContext.getCurrentInstance().addMessage(null,
 					new FacesMessage(FacesMessage.SEVERITY_INFO,
 							resultado.novasImportadas + " nota(s) nova(s) importada(s), "
-									+ resultado.jaExistiam + " ja existia(m)",
+									+ resultado.jaExistiam + " ja existia(m), "
+									+ resultado.canceladasDetectadas + " cancelamento(s) encontrado(s) e corrigido(s)",
 							null));
 		}
 	}
@@ -967,12 +1019,92 @@ public class RelatorioController implements Serializable{
 	public List<Aluno> getCriticosList() {
 		if (criticosList == null) {
 			criticosList = alunoService.findAlunosCriticos();
+			// maiores devedores primeiro
+			criticosList.sort((a1, a2) -> Double.compare(calcularTotalDebitoAluno(a2.getId()), calcularTotalDebitoAluno(a1.getId())));
 		}
 		return criticosList;
 	}
 
 	public long getTotalCriticos() {
 		return getCriticosList().size();
+	}
+
+	// Qtd de boletos em atraso + valor total (com juros/multa, mesma regra
+	// usada na tela de boletos) -- "baixado por decurso de prazo" no banco
+	// continua contando como em atraso aqui, so baixa manual/gerada tira.
+	// Busca os boletos via query direta (financeiroService), nao pela colecao
+	// lazy de ContratoAluno.boletos: o Aluno aqui vem de outro bean/sessao
+	// Hibernate ja fechada, e acessar a colecao lazy daria LazyInitializationException.
+	public String getResumoDebito(Aluno aluno) {
+		int qtd = 0;
+		if (aluno != null && aluno.getId() != null) {
+			for (Boleto b : financeiroService.findBoletosByAlunoId(aluno.getId())) {
+				if (Verificador.getStatusEnum(b).equals(StatusBoletoEnum.ATRASADO)) {
+					qtd++;
+				}
+			}
+		}
+		double total = aluno != null && aluno.getId() != null ? calcularTotalDebitoAluno(aluno.getId()) : 0d;
+		return qtd + " - R$ " + Util.formatarMoedaBR(total);
+	}
+
+	private double calcularTotalDebitoAluno(Long idAluno) {
+		if (idAluno == null) {
+			return 0d;
+		}
+		double total = 0d;
+		for (Boleto b : financeiroService.findBoletosByAlunoId(idAluno)) {
+			if (Verificador.getStatusEnum(b).equals(StatusBoletoEnum.ATRASADO)) {
+				total += Verificador.getValorFinal(b);
+			}
+		}
+		return total;
+	}
+
+	public String getTotalGeralDebitoCriticos() {
+		double[] totais = calcularTotaisDebitoCriticos();
+		return Util.formatarMoedaBR(totais[0] + totais[1]);
+	}
+
+	// "Cancelado" aqui = nao tem contrato ativo (nao cancelado) no ano letivo
+	// atual, mesmo criterio do AlunoController.getRowClassDevedor, mas via
+	// query (financeiroService) em vez de aluno.getContratos(), que e lazy e
+	// causaria LazyInitializationException nesse Aluno (vindo de outra sessao).
+	public boolean isAlunoCancelado(Aluno aluno) {
+		if (aluno == null || aluno.getId() == null) {
+			return false;
+		}
+		return !financeiroService.possuiContratoAtivoNoAno(aluno.getId(), configuracaoService.getConfiguracao().getAnoLetivo());
+	}
+
+	public String getRowClassCritico(Aluno aluno) {
+		return isAlunoCancelado(aluno) ? "marcarLinhaVermelho" : "";
+	}
+
+	public String getTotalDebitoCriticosRegulares() {
+		return Util.formatarMoedaBR(calcularTotaisDebitoCriticos()[0]);
+	}
+
+	public String getTotalDebitoCriticosCancelados() {
+		return Util.formatarMoedaBR(calcularTotaisDebitoCriticos()[1]);
+	}
+
+	// [0] = total dos alunos ativos (regulares), [1] = total dos alunos com matricula cancelada
+	private double[] calcularTotaisDebitoCriticos() {
+		double totalRegulares = 0d;
+		double totalCancelados = 0d;
+		for (Aluno aluno : getCriticosList()) {
+			if (aluno.getId() == null) {
+				continue;
+			}
+			double totalAluno = calcularTotalDebitoAluno(aluno.getId());
+			if (isAlunoCancelado(aluno)) {
+				totalCancelados += totalAluno;
+			} else {
+				totalRegulares += totalAluno;
+			}
+		}
+		return new double[] { totalRegulares, totalCancelados };
 	}
 
 	public String rotaCriticos() {

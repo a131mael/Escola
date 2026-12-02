@@ -52,6 +52,7 @@ public class NFSeHistoricoService {
 		public int jaExistiam;
 		public int ignoradasNaoNFSe;
 		public int ignoradasNaoSomosPrestador;
+		public int canceladasDetectadas;
 		public String erro;
 	}
 
@@ -113,7 +114,25 @@ public class NFSeHistoricoService {
 					if (nsuItem > maiorNsuDoLote) {
 						maiorNsuDoLote = nsuItem;
 					}
-					if (!"NFSE".equals(item.optString("TipoDocumento", ""))) {
+					String tipoDocumento = item.optString("TipoDocumento", "");
+					if ("EVENTO".equals(tipoDocumento)) {
+						// eventos de cancelamento chegam como um item separado (nao como o
+						// NFSE original de novo) -- sem isso, uma nota cancelada depois da
+						// emissao ficava presa como AUTORIZADA pra sempre, ja que o laco
+						// abaixo so processa TipoDocumento=="NFSE".
+						String tipoEvento = item.optString("TipoEvento", "");
+						String chaveEvento = item.optString("ChaveAcesso", "");
+						if ("CANCELAMENTO".equals(tipoEvento) && !chaveEvento.isEmpty()) {
+							NotaFiscal notaCancelada = notaFiscalService.findByChaveAcesso(chaveEvento);
+							if (notaCancelada != null && !"CANCELADA".equals(notaCancelada.getStatus())) {
+								notaFiscalService.atualizarCancelada(notaCancelada, null);
+								resultado.canceladasDetectadas++;
+							}
+						}
+						resultado.ignoradasNaoNFSe++;
+						continue;
+					}
+					if (!"NFSE".equals(tipoDocumento)) {
 						resultado.ignoradasNaoNFSe++;
 						continue;
 					}

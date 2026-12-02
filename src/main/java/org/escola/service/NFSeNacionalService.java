@@ -82,6 +82,63 @@ public class NFSeNacionalService {
 		public String motivoRejeicao;
 	}
 
+	public static class ResultadoSituacao {
+		public boolean sucesso;
+		public boolean cancelada;
+		public String xmlRetorno;
+		public String erro;
+	}
+
+	/**
+	 * Consulta a situacao atual de uma NFS-e ja emitida direto no Sistema
+	 * Nacional (fonte oficial), pra detectar cancelamentos que o import de
+	 * historico nao capturou (ver NFSeHistoricoService -- ele so importa nota
+	 * nova, nunca atualiza o status de uma ja existente).
+	 */
+	public ResultadoSituacao consultarSituacao(Configuracao config, String chaveAcesso) throws Exception {
+		boolean producao = "producao".equalsIgnoreCase(config.getNfseAmbiente());
+		String baseUrl = producao ? PRODUCAO_BASE_URL : SANDBOX_BASE_URL;
+		SSLContext sslContext = criarSslContext(config);
+		String url = baseUrl + "/nfse/" + chaveAcesso;
+
+		HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
+		if (conn instanceof HttpsURLConnection) {
+			((HttpsURLConnection) conn).setSSLSocketFactory(sslContext.getSocketFactory());
+		}
+		conn.setConnectTimeout(20000);
+		conn.setReadTimeout(30000);
+		conn.setRequestMethod("GET");
+		conn.setRequestProperty("Accept", "application/json");
+
+		int status = conn.getResponseCode();
+		InputStream respStream = (status >= 200 && status < 300) ? conn.getInputStream() : conn.getErrorStream();
+		String respBody = lerStream(respStream);
+		System.out.println("[NFSE-SITUACAO] chave=" + chaveAcesso + " http=" + status + " corpo=" + respBody);
+
+		ResultadoSituacao resultado = new ResultadoSituacao();
+		if (status != 200) {
+			resultado.sucesso = false;
+			resultado.erro = "HTTP " + status + ": " + respBody;
+			return resultado;
+		}
+		JSONObject json;
+		try {
+			json = new JSONObject(respBody);
+		} catch (Exception e) {
+			resultado.sucesso = false;
+			resultado.erro = "Resposta nao-JSON: " + respBody;
+			return resultado;
+		}
+		String nfseXmlGZipB64 = optStringCI(json, "nfseXmlGZipB64");
+		String xml = nfseXmlGZipB64.isEmpty() ? respBody : gunzipBase64(nfseXmlGZipB64);
+		resultado.sucesso = true;
+		resultado.xmlRetorno = xml;
+		String xmlLower = xml.toLowerCase(java.util.Locale.ROOT);
+		resultado.cancelada = xmlLower.contains("cancnfse") || xmlLower.contains("<cancelamento")
+				|| xmlLower.contains("nfsecancelamento") || xmlLower.contains("\"cancelada\":true");
+		return resultado;
+	}
+
 	/**
 	 * Monta, assina e envia a DPS pro sistema nacional. nDps deve ser unico por
 	 * serie (ex: usar o id da NotaFiscal no banco).

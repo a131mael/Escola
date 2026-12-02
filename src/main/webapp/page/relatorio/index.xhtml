@@ -10,6 +10,13 @@
 			rendered="#{authController.hasPermission(authController.administrador,authController.secretaria)}">
 			<p:growl id="messages" showDetail="true" />
 
+			<p:ajaxStatus onstart="document.getElementById('nfseLoadingOverlay').style.display='flex'"
+				onsuccess="document.getElementById('nfseLoadingOverlay').style.display='none'" />
+			<div id="nfseLoadingOverlay"
+				style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(255,255,255,0.6); z-index:9999; align-items:center; justify-content:center; font-size:18px; font-weight:bold;">
+				Carregando...
+			</div>
+
 			<h:panelGrid columns="1" style="width:100%">
 
 				<h:panelGroup style="display:flex; align-items:center; gap:10px; margin-bottom:12px;">
@@ -57,8 +64,17 @@
 
 				<h:panelGroup id="painelDetalheNFSe" style="margin-top:20px;">
 					<h:panelGroup rendered="#{relatorioController.mesDetalheNFSe != null}">
-						<p:outputLabel value="Notas emitidas em #{relatorioController.nomeMesDetalheNFSe}:"
-							style="font-weight:bold; display:block; margin-bottom:8px;" />
+						<h:panelGroup style="display:flex; align-items:center; gap:10px; margin-bottom:8px;">
+							<p:outputLabel value="Notas emitidas em #{relatorioController.nomeMesDetalheNFSe}:"
+								style="font-weight:bold;" />
+							<p:commandButton value="Verificar cancelamentos no Sistema Nacional" icon="ui-icon-search"
+								action="#{relatorioController.verificarCancelamentosMes()}"
+								update="formRelatorioNFSe" process="@this">
+								<p:confirm header="Verificar cancelamentos"
+									message="Consultar no Sistema Nacional a situação real de cada nota autorizada desse mês e corrigir aqui quem já foi cancelado? Pode demorar um pouco."
+									icon="ui-icon-alert" />
+							</p:commandButton>
+						</h:panelGroup>
 						<p:dataTable value="#{relatorioController.notasDetalheMes}" var="nota"
 							styleClass="tabela" style="max-width:900px;"
 							emptyMessage="Nenhuma nota autorizada nesse mês">
