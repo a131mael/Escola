@@ -19,39 +19,53 @@
 			</p:selectBooleanCheckbox>
 		</p:column>
 
-		<p:column headerText="Quantidade" rendered="#{eventoArrecadacaoDetalheController.evento.porQuantidade}">
+		<p:column headerText="Não irá" rendered="#{eventoArrecadacaoDetalheController.evento.temConfirmacao}">
+			<p:selectBooleanCheckbox value="#{participante.naoIra}">
+				<p:ajax listener="#{eventoArrecadacaoDetalheController.marcarNaoIra(participante)}"
+					update="@form" />
+			</p:selectBooleanCheckbox>
+		</p:column>
+
+		<p:column headerText="Quantidade" rendered="#{eventoArrecadacaoDetalheController.evento.porQuantidade}"
+			style="width:90px;">
 			<p:inputNumber value="#{participante.quantidadeConfirmada}" decimalPlaces="0" style="width:70px">
 				<p:ajax event="change" listener="#{eventoArrecadacaoDetalheController.confirmar(participante)}"
 					update="@form" />
 			</p:inputNumber>
 		</p:column>
 
-		<p:column headerText="Nº parcelas" rendered="#{eventoArrecadacaoDetalheController.evento.parcelado}">
+		<p:column headerText="Nº parcelas" rendered="#{eventoArrecadacaoDetalheController.evento.parcelado}"
+			style="width:80px;">
 			<p:inputNumber value="#{participante.numeroParcelas}" decimalPlaces="0" style="width:60px">
 				<p:ajax event="change" listener="#{eventoArrecadacaoDetalheController.atualizarNumeroParcelas(participante)}"
 					update="@form" />
 			</p:inputNumber>
 		</p:column>
 
-		<p:column headerText="Parcelas / Pagamento">
-			<p:dataList value="#{participante.parcelas}" var="parcela" type="none" id="parcelas">
-				<h:outputText value="#{parcela.numero}ª: " rendered="#{eventoArrecadacaoDetalheController.evento.parcelado}" />
-				<h:outputText value="#{parcela.valor}">
-					<f:convertNumber type="currency" currencySymbol="R$ " />
-				</h:outputText>
-				&#160;
-				<p:commandButton value="Baixar" icon="ui-icon-check"
-					actionListener="#{eventoArrecadacaoDetalheController.baixarParcela(parcela)}"
-					disabled="#{eventoArrecadacaoDetalheController.isPago(parcela)}"
-					update="@form">
-					<p:confirm header="Confirmação" message="Confirma o pagamento dessa parcela?" icon="ui-icon-alert" />
-				</p:commandButton>
-				<p:commandButton value="Estornar" icon="ui-icon-close"
-					actionListener="#{eventoArrecadacaoDetalheController.estornarParcela(parcela)}"
-					rendered="#{eventoArrecadacaoDetalheController.isPago(parcela)}"
-					update="@form">
-					<p:confirm header="Confirmação" message="Desfazer essa baixa?" icon="ui-icon-alert" />
-				</p:commandButton>
+		<p:column headerText="Parcelas / Pagamento" style="min-width:260px;">
+			<p:dataList value="#{participante.parcelas}" var="parcela" type="none" id="parcelas"
+				styleClass="listaParcelasEvento">
+				<div style="display:flex; align-items:center; flex-wrap:wrap; gap:6px; padding:4px 0; border-bottom:1px solid #eee;">
+					<span style="min-width:90px; font-weight:bold;">
+						<h:outputText value="#{parcela.numero}ª: " rendered="#{eventoArrecadacaoDetalheController.evento.parcelado}" />
+						<h:outputText value="Cortesia" rendered="#{parcela.cortesia}" style="font-style:italic;" />
+						<h:outputText value="#{parcela.valor}" rendered="#{not parcela.cortesia}">
+							<f:convertNumber type="currency" currencySymbol="R$ " />
+						</h:outputText>
+					</span>
+					<p:commandButton value="Baixar" icon="ui-icon-check" style="font-size:11px;"
+						actionListener="#{eventoArrecadacaoDetalheController.baixarParcela(parcela)}"
+						disabled="#{eventoArrecadacaoDetalheController.isPago(parcela)}"
+						update="@form" />
+					<p:commandButton value="Cortesia" icon="ui-icon-heart" style="font-size:11px;"
+						actionListener="#{eventoArrecadacaoDetalheController.marcarCortesia(parcela)}"
+						disabled="#{eventoArrecadacaoDetalheController.isPago(parcela)}"
+						update="@form" />
+					<p:commandButton value="Estornar" icon="ui-icon-close" style="font-size:11px;"
+						actionListener="#{eventoArrecadacaoDetalheController.estornarParcela(parcela)}"
+						rendered="#{eventoArrecadacaoDetalheController.isPago(parcela)}"
+						update="@form" />
+				</div>
 			</p:dataList>
 		</p:column>
 

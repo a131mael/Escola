@@ -30,6 +30,13 @@ public class EventoArrecadacaoService extends Service {
 
 	public List<EventoArrecadacao> findAll() {
 		try {
+			// auto-correcao: colunas boolean novas adicionadas via hbm2ddl=update
+			// ficam NULL nas linhas ja existentes, e um boolean primitivo no Java
+			// nao aceita null -- isso quebrava o SELECT inteiro silenciosamente.
+			// Idempotente (nao-op depois da 1a vez), seguro manter aqui.
+			em.createQuery("UPDATE EventoArrecadacao e SET e.quantidadeAfetaValor = false "
+					+ "WHERE e.quantidadeAfetaValor IS NULL").executeUpdate();
+
 			CriteriaBuilder cb = em.getCriteriaBuilder();
 			CriteriaQuery<EventoArrecadacao> criteria = cb.createQuery(EventoArrecadacao.class);
 			Root<EventoArrecadacao> root = criteria.from(EventoArrecadacao.class);

@@ -44,7 +44,7 @@
 					<h:outputText value="Não" rendered="#{not eventoArrec.porQuantidade}" />
 				</p:column>
 
-				<p:column headerText="Valor unitário">
+				<p:column headerText="Valor total">
 					<h:outputText value="#{eventoArrec.valorUnitario}">
 						<f:convertNumber type="currency" currencySymbol="R$ " />
 					</h:outputText>
@@ -78,15 +78,20 @@
 					<h:outputText value="Nome:" />
 					<p:inputText value="#{eventoArrecadacaoListController.novoEvento.nome}" style="width:260px" />
 
-					<h:outputText value="Valor unitário:" />
+					<h:outputText value="Valor total do evento:" />
 					<p:inputNumber value="#{eventoArrecadacaoListController.novoEvento.valorUnitario}"
 						symbol="R$ " decimalPlaces="2" />
+					<h:outputText value="" />
+					<h:outputText value="Se marcar &quot;Parcelado&quot;, esse valor é dividido pelo número de parcelas. &quot;Por quantidade&quot; é controle (quantos itens/pessoas) — só multiplica o valor se a opção abaixo estiver marcada."
+						style="font-size:11px; color:#777; max-width:260px; display:inline-block;" />
 
 					<h:outputText value="Todas as turmas:" />
-					<p:selectBooleanCheckbox value="#{eventoArrecadacaoListController.novoEvento.todasTurmas}" />
+					<p:selectBooleanCheckbox value="#{eventoArrecadacaoListController.novoEvento.todasTurmas}">
+						<p:ajax update=":formNovo:selectTurma" listener="#{eventoArrecadacaoListController.onTodasTurmasChange}" />
+					</p:selectBooleanCheckbox>
 
 					<h:outputText value="Turma (se não for todas):" />
-					<p:selectOneMenu value="#{eventoArrecadacaoListController.turmaIdSelecionada}"
+					<p:selectOneMenu id="selectTurma" value="#{eventoArrecadacaoListController.turmaIdSelecionada}"
 						disabled="#{eventoArrecadacaoListController.novoEvento.todasTurmas}">
 						<f:selectItem itemLabel="Selecione..." itemValue="#{null}" />
 						<f:selectItems value="#{eventoArrecadacaoListController.turmasDisponiveis}" var="t"
@@ -97,7 +102,18 @@
 					<p:selectBooleanCheckbox value="#{eventoArrecadacaoListController.novoEvento.parcelado}" />
 
 					<h:outputText value="Por quantidade de pessoas:" />
-					<p:selectBooleanCheckbox value="#{eventoArrecadacaoListController.novoEvento.porQuantidade}" />
+					<p:selectBooleanCheckbox value="#{eventoArrecadacaoListController.novoEvento.porQuantidade}">
+						<p:ajax update=":formNovo:lblQuantidadeAfetaValor :formNovo:chkQuantidadeAfetaValor" />
+					</p:selectBooleanCheckbox>
+
+					<h:panelGroup id="lblQuantidadeAfetaValor">
+						<h:outputText value="Quantidade multiplica o valor cobrado:"
+							rendered="#{eventoArrecadacaoListController.novoEvento.porQuantidade}" />
+					</h:panelGroup>
+					<h:panelGroup id="chkQuantidadeAfetaValor">
+						<p:selectBooleanCheckbox value="#{eventoArrecadacaoListController.novoEvento.quantidadeAfetaValor}"
+							rendered="#{eventoArrecadacaoListController.novoEvento.porQuantidade}" />
+					</h:panelGroup>
 
 					<h:outputText value="Tem confirmação prévia:" />
 					<p:selectBooleanCheckbox value="#{eventoArrecadacaoListController.novoEvento.temConfirmacao}" />

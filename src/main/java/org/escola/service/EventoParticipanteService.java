@@ -120,9 +120,20 @@ public class EventoParticipanteService extends Service {
 
 	public void confirmar(EventoParticipante participante, Integer quantidade) {
 		participante.setConfirmado(true);
+		participante.setNaoIra(false);
 		if (participante.getEvento().isPorQuantidade()) {
 			participante.setQuantidadeConfirmada(quantidade == null || quantidade < 1 ? 1 : quantidade);
 			recalcularParcelasNaoPagas(participante);
+		}
+		em.merge(participante);
+		em.flush();
+	}
+
+	// "nao ira" e exclusivo com "confirmado" -- marcar um desliga o outro.
+	public void marcarNaoIra(EventoParticipante participante, boolean naoIra) {
+		participante.setNaoIra(naoIra);
+		if (naoIra) {
+			participante.setConfirmado(false);
 		}
 		em.merge(participante);
 		em.flush();
@@ -170,13 +181,17 @@ public class EventoParticipanteService extends Service {
 	}
 
 	// Redivide o valor restante (total do participante menos o que ja foi
-	// pago) igualmente entre as parcelas ainda nao pagas.
+	// pago) igualmente entre as parcelas ainda nao pagas. "Quantidade" so
+	// entra na conta se o evento tiver "quantidadeAfetaValor" marcado --
+	// senao e so controle/registro (ex: quantos kits a familia confirmou) e
+	// o valor cobrado e sempre o valor total do evento, sem multiplicar.
 	private void recalcularParcelasNaoPagas(EventoParticipante participante) {
+		EventoArrecadacao evento = participante.getEvento();
 		double quantidade = 1;
-		if (participante.getEvento().isPorQuantidade() && participante.getQuantidadeConfirmada() != null) {
+		if (evento.isPorQuantidade() && evento.isQuantidadeAfetaValor() && participante.getQuantidadeConfirmada() != null) {
 			quantidade = participante.getQuantidadeConfirmada();
 		}
-		double total = participante.getEvento().getValorUnitario() * quantidade;
+		double total = evento.getValorUnitario() * quantidade;
 
 		double jaPago = 0;
 		int naoPagas = 0;

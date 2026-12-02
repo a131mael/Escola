@@ -35,6 +35,15 @@ public class EventoParcelaService extends Service {
 	public void baixar(EventoParcela parcela) {
 		parcela.setValorPago(parcela.getValor());
 		parcela.setDataPagamento(new Date());
+		parcela.setCortesia(false);
+		em.merge(parcela);
+		em.flush();
+	}
+
+	public void marcarCortesia(EventoParcela parcela) {
+		parcela.setValorPago(0d);
+		parcela.setDataPagamento(new Date());
+		parcela.setCortesia(true);
 		em.merge(parcela);
 		em.flush();
 	}
@@ -42,6 +51,7 @@ public class EventoParcelaService extends Service {
 	public void estornar(EventoParcela parcela) {
 		parcela.setValorPago(null);
 		parcela.setDataPagamento(null);
+		parcela.setCortesia(false);
 		em.merge(parcela);
 		em.flush();
 	}
@@ -71,7 +81,9 @@ public class EventoParcelaService extends Service {
 					.thenComparing(Turma::getNome));
 		} else {
 			turmas = new ArrayList<>();
-			turmas.add(evento.getTurma());
+			if (evento.getTurma() != null) {
+				turmas.add(evento.getTurma());
+			}
 		}
 
 		for (Turma turma : turmas) {

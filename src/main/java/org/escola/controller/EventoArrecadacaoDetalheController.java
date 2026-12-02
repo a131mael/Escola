@@ -123,6 +123,11 @@ public class EventoArrecadacaoDetalheController implements Serializable {
 		atualizarResumo();
 	}
 
+	public void marcarNaoIra(EventoParticipante participante) {
+		participanteService.marcarNaoIra(participante, Boolean.TRUE.equals(participante.getNaoIra()));
+		atualizarResumo();
+	}
+
 	public void atualizarNumeroParcelas(EventoParticipante participante) {
 		participanteService.atualizarNumeroParcelas(participante, participante.getNumeroParcelas());
 		atualizarResumo();
@@ -132,6 +137,12 @@ public class EventoArrecadacaoDetalheController implements Serializable {
 		parcelaService.baixar(parcela);
 		atualizarResumo();
 		FacesContext.getCurrentInstance().addMessage(null, new FacesMessage("Pagamento registrado"));
+	}
+
+	public void marcarCortesia(EventoParcela parcela) {
+		parcelaService.marcarCortesia(parcela);
+		atualizarResumo();
+		FacesContext.getCurrentInstance().addMessage(null, new FacesMessage("Marcado como cortesia"));
 	}
 
 	public void estornarParcela(EventoParcela parcela) {

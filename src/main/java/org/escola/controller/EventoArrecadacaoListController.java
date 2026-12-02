@@ -55,9 +55,20 @@ public class EventoArrecadacaoListController implements Serializable {
 		turmaIdSelecionada = null;
 	}
 
+	public void onTodasTurmasChange() {
+		if (novoEvento.isTodasTurmas()) {
+			turmaIdSelecionada = null;
+		}
+	}
+
 	public void salvarNovoEvento() {
 		try {
-			if (!novoEvento.isTodasTurmas() && turmaIdSelecionada != null) {
+			if (!novoEvento.isTodasTurmas() && turmaIdSelecionada == null) {
+				FacesContext.getCurrentInstance().addMessage(null, new FacesMessage(FacesMessage.SEVERITY_ERROR,
+						"Selecione uma turma ou marque \"Todas as turmas\"", null));
+				return;
+			}
+			if (!novoEvento.isTodasTurmas()) {
 				novoEvento.setTurma(turmaService.findById(turmaIdSelecionada));
 			} else {
 				novoEvento.setTurma(null);
