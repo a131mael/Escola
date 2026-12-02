@@ -2753,7 +2753,12 @@ public class AlunoController implements Serializable {
 			}
 			try {
 				String situacao = sicoobBoletoService.consultarSituacaoBoleto(configuracao, boleto.getNossoNumero());
-				financeiroEscolaService.atualizarStatusSicoob(boleto.getId(), situacao, new Date());
+				Date dataConsulta = new Date();
+				financeiroEscolaService.atualizarStatusSicoob(boleto.getId(), situacao, dataConsulta);
+				// atualiza tambem o objeto em memoria (outra persistence context salvou
+				// no banco, mas e esse objeto aqui que a tabela da tela vai re-renderizar)
+				boleto.setStatusSicoob(situacao);
+				boleto.setDataConsultaSicoob(dataConsulta);
 				System.out.println("[SICOOB] boleto " + boleto.getId() + " nossoNumero=" + boleto.getNossoNumero()
 						+ " -> " + situacao);
 				sucesso++;

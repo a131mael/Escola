@@ -27,6 +27,7 @@
                              paginatorTemplate="{FirstPageLink} {PreviousPageLink} {PageLinks} {NextPageLink} {LastPageLink} {RowsPerPageDropdown}"
                              rows="100"
                              id="tbl" var="professorTab"
+                             rowStyleClass="#{relatorioController.getRowClassCritico(professorTab)}"
                              value="#{relatorioController.criticosList}">
 
 					<p:column style="text-align:left; width:16%;" headerText="Nome">
@@ -35,6 +36,9 @@
 							action="#{relatorioController.editar(professorTab.id)}"
 							update="@none" process="@this"
 							oncomplete="window.open('#{request.contextPath}/page/aluno/cadastrarAluno.xhtml', '_blank');" />
+						<br/>
+						<h:outputText value="#{relatorioController.getResumoDebito(professorTab)}"
+							style="font-size:11px; color:#c0392b; font-weight:bold;" />
 					</p:column>
 
 					<p:column style="text-align:center; width:13%;" headerText="Responsável">
@@ -97,6 +101,15 @@
 					</p:column>
 
 				</p:dataTable>
+
+				<h:panelGroup layout="block" style="text-align:left; margin-top:10px; padding:8px 12px; background:#f7f7f7; border-radius:4px; display:inline-block;">
+					<h:outputText value="Regulares em aberto: R$ #{relatorioController.totalDebitoCriticosRegulares}"
+						style="display:block; font-size:12px; color:#555;" />
+					<h:outputText value="Cancelados (sem matrícula ativa) em aberto: R$ #{relatorioController.totalDebitoCriticosCancelados}"
+						style="display:block; font-size:12px; color:#c0392b;" />
+					<h:outputText value="Total em aberto: R$ #{relatorioController.totalGeralDebitoCriticos}"
+						style="display:block; font-weight:bold; font-size:14px; color:#c0392b; margin-top:4px;" />
+				</h:panelGroup>
 			</div>
 
 			<h:commandButton id="voltarButtomDash" immediate="true"

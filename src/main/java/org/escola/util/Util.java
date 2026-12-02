@@ -109,8 +109,14 @@ public class Util {
 	
 	public static String formatarDouble2Decimais(double valor){
 		String sb=  String.format("%.2f", valor);
-		
+
 		return sb;
+	}
+
+	public static String formatarMoedaBR(double valor) {
+		java.text.DecimalFormat formatador = new java.text.DecimalFormat("#,##0.00",
+				new java.text.DecimalFormatSymbols(new java.util.Locale("pt", "BR")));
+		return formatador.format(valor);
 	}
 	
 	public static List<Boleto> inverterArray(List<Boleto> boletos){

@@ -374,6 +374,40 @@ public class FinanceiroEscolaService extends Service {
 		return getBoletosAtrasadosAluno(mes, null);
 	}
 
+	// Busca os boletos do aluno via query direta (nao pela colecao lazy de
+	// ContratoAluno.boletos) -- usado na tela de criticos, onde o Aluno ja
+	// vem de outro bean/sessao Hibernate fechada, e acessar a colecao lazy
+	// la daria LazyInitializationException.
+	@SuppressWarnings("unchecked")
+	public List<Boleto> findBoletosByAlunoId(Long idAluno) {
+		try {
+			Query query = em.createQuery(
+					"SELECT b FROM Boleto b WHERE b.contrato.aluno.id = :idAluno");
+			query.setParameter("idAluno", idAluno);
+			return query.getResultList();
+		} catch (Exception e) {
+			return new ArrayList<>();
+		}
+	}
+
+	// Via query direta (sem tocar aluno.getContratos(), que e lazy) -- usado
+	// na tela de criticos pra marcar em vermelho quem nao tem contrato ativo
+	// no ano letivo (matricula cancelada), mesmo criterio do
+	// AlunoController.possuiContratoAtivoNoAno.
+	public boolean possuiContratoAtivoNoAno(Long idAluno, int ano) {
+		try {
+			Query query = em.createQuery(
+					"SELECT COUNT(ca) FROM ContratoAluno ca WHERE ca.aluno.id = :idAluno "
+					+ "AND ca.ano = :ano AND (ca.cancelado IS NULL OR ca.cancelado = false)");
+			query.setParameter("idAluno", idAluno);
+			query.setParameter("ano", (short) ano);
+			Long count = (Long) query.getSingleResult();
+			return count != null && count > 0;
+		} catch (Exception e) {
+			return false;
+		}
+	}
+
 	public List<Boleto> getBoletosAtrasadosAluno(int mes, Long idAluno) {
 		if (mes > 0) {
 			mes --;
