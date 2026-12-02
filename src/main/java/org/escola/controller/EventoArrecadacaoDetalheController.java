@@ -102,6 +102,15 @@ public class EventoArrecadacaoDetalheController implements Serializable {
 			}
 		}
 
+		// garante que os participantes (e a 1a parcela) de TODAS as turmas ja
+		// existam no banco antes de calcular o resumo -- senao, na primeira vez
+		// que o evento e aberto, o resumo roda antes de qualquer participante
+		// ser criado (isso so acontece ao desenhar as abas, mais adiante) e
+		// aparece tudo zerado ate sair e entrar de novo.
+		for (Turma turma : turmas) {
+			getParticipantes(turma);
+		}
+
 		atualizarResumo();
 		gerarPix();
 	}
