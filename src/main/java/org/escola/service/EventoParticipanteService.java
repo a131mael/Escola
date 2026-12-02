@@ -74,6 +74,12 @@ public class EventoParticipanteService extends Service {
 		parcela.setNumero(1);
 		parcela.setValor(evento.getValorUnitario());
 		em.persist(parcela);
+		// o lado dono (parcela.participante) ja foi setado, mas o Hibernate nao
+		// sincroniza sozinho a colecao inversa em memoria -- sem isso, se essa
+		// mesma instancia de participante for reaproveitada mais adiante na
+		// mesma transacao (em vez de recarregada do banco), ela aparece com
+		// parcelas vazia, mesmo ja estando correta no banco.
+		participante.getParcelas().add(parcela);
 		em.flush();
 
 		return participante;
